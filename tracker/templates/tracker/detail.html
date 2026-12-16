@@ -1,0 +1,151 @@
+{% extends 'tracker/base.html' %}
+
+{% block content %}
+<div class="d-flex align-items-center justify-content-between mb-3">
+    <a href="{% url 'queue_view' %}" class="btn btn-sm btn-saas-ghost">← Back to Queue</a>
+    <span class="font-mono text-secondary small">RECORD ID: {{ workload.bill_id }}</span>
+</div>
+
+<div class="row g-4">
+    <!-- Left Column: Metadata & Status Control -->
+    <div class="col-md-5">
+        <div class="saas-card">
+            <div class="saas-card-header d-flex justify-content-between align-items-center">
+                <span>Bill & Workload Metadata</span>
+                {% if workload.status == 'New' %}<span class="pill pill-new"><span class="pill-dot"></span>New</span>
+                {% elif workload.status == 'In Progress' %}<span class="pill pill-progress"><span class="pill-dot"></span>In Progress</span>
+                {% else %}<span class="pill pill-resolved"><span class="pill-dot"></span>Resolved</span>{% endif %}
+            </div>
+            <div class="p-3">
+                <table class="table table-saas table-sm mb-3">
+                    <tr><td class="text-secondary">Account #</td><td class="font-mono text-end text-white">{{ workload.utility_account_number }}</td></tr>
+                    <tr><td class="text-secondary">Provider</td><td class="text-end fw-medium">{{ workload.utility_provider }}</td></tr>
+                    <tr><td class="text-secondary">Management Co.</td><td class="text-end">{{ workload.management_company }}</td></tr>
+                    <tr><td class="text-secondary">Assignee</td><td class="text-end">{{ workload.assignee }}</td></tr>
+                    <tr><td class="text-secondary">Created</td><td class="font-mono text-end">{{ workload.creation_date|date:"Y-m-d" }}</td></tr>
+                    <tr><td class="text-secondary">Classification</td><td class="text-end">{{ workload.workload_type }} · {{ workload.cause }}</td></tr>
+                    <tr><td class="text-secondary">Original Amount</td><td class="font-mono text-end">${{ workload.original_amount }}</td></tr>
+                </table>
+
+                <div class="p-2 rounded mb-3" style="background:#09090b;border:1px solid #27272a;">
+                    <div class="text-secondary small mb-1">Initial Submission Note</div>
+                    <div class="small text-light">{{ workload.submission_note }}</div>
+                </div>
+
+                <form method="post" class="pt-2 border-top" style="border-color:#27272a !important;">
+                    {% csrf_token %}
+                    <input type="hidden" name="action_type" value="update_record">
+                    <div class="row g-2 mb-2">
+                        <div class="col-6">
+                            <label class="form-label text-secondary small">Status</label>
+                            <select name="status" class="form-select form-select-sm">
+                                <option value="New" {% if workload.status == 'New' %}selected{% endif %}>New</option>
+                                <option value="In Progress" {% if workload.status == 'In Progress' %}selected{% endif %}>In Progress</option>
+                                <option value="Resolved" {% if workload.status == 'Resolved' %}selected{% endif %}>Resolved</option>
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label text-secondary small">Outstanding ($)</label>
+                            <input type="number" step="0.01" name="outstanding_amount" value="{{ workload.outstanding_amount }}" class="form-control form-control-sm font-mono">
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-sm btn-saas-primary w-100">Update Record</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right Column: Working Notes & Follow-Up History -->
+    <div class="col-md-7">
+        <div class="saas-card mb-4">
+            <div class="saas-card-header">Working Notes Audit Log ({{ notes.count }})</div>
+            <div class="p-3">
+                <form method="post" class="mb-3">
+                    {% csrf_token %}
+                    <input type="hidden" name="action_type" value="add_note">
+                    <div class="row g-2 mb-2">
+                        <div class="col-md-4">
+                            <input type="text" name="author" value="{{ workload.assignee }}" class="form-control form-control-sm" placeholder="Author" required>
+                        </div>
+                        <div class="col-md-8">
+                            <input type="text" name="note_text" class="form-control form-control-sm" placeholder="Log provider call, credit verification, or update..." required>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-sm btn-saas-primary">+ Append Note</button>
+                </form>
+
+                <div class="d-flex flex-column gap-2">
+                    {% for note in notes %}
+                    <div class="p-2 rounded" style="background:#09090b;border:1px solid #27272a;">
+                        <div class="d-flex justify-content-between small text-secondary mb-1">
+                            <span class="fw-medium text-white">{{ note.author }}</span>
+                            <span class="font-mono" style="font-size:0.75rem;">{{ note.created_at|date:"Y-m-d H:i" }}</span>
+                        </div>
+                        <div class="small">{{ note.note_text }}</div>
+                    </div>
+                    {% empty %}
+                    <div class="text-secondary small py-2">No working notes logged yet.</div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <div class="saas-card">
+            <div class="saas-card-header d-flex justify-content-between align-items-center">
+                <span>Follow-Up Schedule History</span>
+                <span class="font-mono small text-secondary">Next Action: {{ workload.next_follow_up_date|date:"Y-m-d"|default:"Unscheduled" }}</span>
+            </div>
+            <div class="p-3">
+                <form method="post" class="mb-3">
+                    {% csrf_token %}
+                    <input type="hidden" name="action_type" value="add_followup">
+                    <div class="row g-2 mb-2">
+                        <div class="col-md-4">
+                            <input type="date" name="follow_up_date" class="form-control form-control-sm font-mono" required>
+                        </div>
+                        <div class="col-md-5">
+                            <input type="text" name="action_note" class="form-control form-control-sm" placeholder="Reason / Next action...">
+                        </div>
+                        <div class="col-md-3">
+                            <input type="text" name="logged_by" value="{{ workload.assignee }}" class="form-control form-control-sm" required>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-sm btn-saas-ghost">+ Schedule Follow-Up</button>
+                </form>
+
+                <table class="table table-saas table-sm">
+                    <thead>
+                        <tr><th>Target Date</th><th>Action Reason</th><th>Logged By</th><th>Timestamp</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for fu in followups %}
+                        <tr>
+                            <td class="font-mono text-white">{{ fu.follow_up_date|date:"Y-m-d" }}</td>
+                            <td class="text-secondary">{{ fu.action_note|default:"—" }}</td>
+                            <td>{{ fu.logged_by }}</td>
+                            <td class="font-mono text-secondary small">{{ fu.logged_at|date:"Y-m-d H:i" }}</td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="4" class="text-center text-secondary py-3">No follow-up history recorded.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="saas-card mt-4">
+            <div class="saas-card-header">Support Request</div>
+            <div class="p-3">
+                <p class="text-secondary small mb-3">Request assistance from a team leader for this workload.</p>
+                <form>
+                    <div class="mb-3">
+                        <label for="supportRequestNotes" class="form-label text-secondary small">Notes</label>
+                        <textarea id="supportRequestNotes" class="form-control form-control-sm" rows="4" placeholder="Describe the support you need..." required></textarea>
+                    </div>
+                    <button type="button" class="btn btn-sm btn-saas-primary">Submit Support Request</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

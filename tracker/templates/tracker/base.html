@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Unified Work Hub — Utility Audit & Queue Workspace</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script>
+        (function() {
+            const savedTheme = localStorage.getItem('workloados-theme') || 'dark';
+            document.documentElement.setAttribute('data-bs-theme', savedTheme);
+        })();
+    </script>
+    <style>
+        :root, [data-bs-theme="dark"] {
+            --bg-canvas: #09090b;
+            --bg-surface: #111114;
+            --bg-surface-hover: #18181c;
+            --bg-thead: #0d0d10;
+            --bg-input: #09090b;
+            --nav-bg: rgba(9, 9, 11, 0.85);
+            --border-hairline: #27272a;
+            --text-primary: #fafafa;
+            --text-secondary: #a1a1aa;
+            --text-cell: #e4e4e7;
+            --accent-indigo: #6366f1;
+            --overdue-color: #f87171;
+        }
+
+        [data-bs-theme="light"] {
+            --bg-canvas: #f8fafc;
+            --bg-surface: #ffffff;
+            --bg-surface-hover: #f1f5f9;
+            --bg-thead: #f8fafc;
+            --bg-input: #ffffff;
+            --nav-bg: rgba(255, 255, 255, 0.85);
+            --border-hairline: #e2e8f0;
+            --text-primary: #0f172a;
+            --text-secondary: #64748b;
+            --text-cell: #1e293b;
+            --accent-indigo: #4f46e5;
+            --overdue-color: #dc2626;
+        }
+
+        body {
+            background-color: var(--bg-canvas);
+            color: var(--text-primary);
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            font-size: 0.875rem;
+            -webkit-font-smoothing: antialiased;
+            transition: background-color 0.15s ease, color 0.15s ease;
+        }
+
+        .font-mono { font-family: 'JetBrains Mono', monospace; font-size: 0.8125rem; }
+        .text-overdue { color: var(--overdue-color); font-weight: 500; }
+
+        [data-bs-theme="light"] .text-white { color: var(--text-primary) !important; }
+        [data-bs-theme="light"] .text-light { color: var(--text-cell) !important; }
+        [data-bs-theme="light"] [style*="background:#09090b"] {
+            background-color: #f8fafc !important;
+            border-color: #e2e8f0 !important;
+        }
+
+        .navbar-saas {
+            background-color: var(--nav-bg);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border-hairline);
+        }
+        .nav-link-saas {
+            color: var(--text-secondary) !important;
+            font-weight: 500;
+            padding: 0.4rem 0.75rem !important;
+            border-radius: 6px;
+            transition: all 0.15s ease;
+        }
+        .nav-link-saas:hover {
+            color: var(--text-primary) !important;
+            background-color: var(--bg-surface-hover);
+        }
+
+        .saas-card {
+            background-color: var(--bg-surface);
+            border: 1px solid var(--border-hairline);
+            border-radius: 10px;
+        }
+        .saas-card-header {
+            background-color: transparent;
+            border-bottom: 1px solid var(--border-hairline);
+            padding: 0.85rem 1.1rem;
+            font-weight: 600;
+            font-size: 0.85rem;
+            letter-spacing: -0.01em;
+            color: var(--text-primary);
+        }
+
+        .table-saas {
+            --bs-table-bg: transparent;
+            --bs-table-border-color: var(--border-hairline);
+            --bs-table-hover-bg: var(--bg-surface-hover);
+            margin-bottom: 0;
+        }
+        .table-saas thead th {
+            background-color: var(--bg-thead);
+            color: var(--text-secondary);
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            border-bottom: 1px solid var(--border-hairline);
+            padding: 0.75rem 0.75rem;
+            white-space: nowrap;
+        }
+        .table-saas thead th a {
+            color: var(--text-secondary);
+            text-decoration: none;
+        }
+        .table-saas thead th a:hover { color: var(--text-primary); }
+        .table-saas tbody td {
+            padding: 0.65rem 0.75rem;
+            vertical-align: middle;
+            border-bottom: 1px solid var(--border-hairline);
+            color: var(--text-cell);
+        }
+
+        .pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 0.2rem 0.6rem;
+            border-radius: 9999px;
+            font-size: 0.75rem;
+            font-weight: 500;
+        }
+        .pill-dot { width: 6px; height: 6px; border-radius: 50%; }
+        .pill-new { background: rgba(56, 189, 248, 0.14); color: #0284c7; border: 1px solid rgba(56, 189, 248, 0.3); }
+        [data-bs-theme="dark"] .pill-new { color: #38bdf8; }
+        .pill-new .pill-dot { background: #38bdf8; }
+
+        .pill-progress { background: rgba(245, 158, 11, 0.14); color: #d97706; border: 1px solid rgba(245, 158, 11, 0.3); }
+        [data-bs-theme="dark"] .pill-progress { color: #fbbf44; }
+        .pill-progress .pill-dot { background: #fbbf44; }
+
+        .pill-resolved { background: rgba(16, 185, 129, 0.14); color: #059669; border: 1px solid rgba(16, 185, 129, 0.3); }
+        [data-bs-theme="dark"] .pill-resolved { color: #34d399; }
+        .pill-resolved .pill-dot { background: #34d399; }
+
+        .form-control, .form-select {
+            background-color: var(--bg-input);
+            border: 1px solid var(--border-hairline);
+            color: var(--text-primary);
+            border-radius: 6px;
+        }
+        .form-control:focus, .form-select:focus {
+            background-color: var(--bg-input);
+            border-color: var(--accent-indigo);
+            color: var(--text-primary);
+            box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.2);
+        }
+        .btn-saas-primary {
+            background-color: var(--accent-indigo);
+            border: 1px solid #818cf8;
+            color: #fff;
+            font-weight: 500;
+        }
+        .btn-saas-primary:hover { background-color: #4f46e5; color: #fff; }
+        .btn-saas-ghost {
+            background-color: transparent;
+            border: 1px solid var(--border-hairline);
+            color: var(--text-secondary);
+        }
+        .btn-saas-ghost:hover {
+            background-color: var(--bg-surface-hover);
+            color: var(--text-primary);
+            border-color: #94a3b8;
+        }
+        .note-preview { max-width: 230px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text-secondary); }
+
+        .th-filterable { cursor: pointer; user-select: none; position: relative; }
+        .th-filterable:hover { color: var(--text-primary) !important; background-color: var(--bg-surface-hover) !important; }
+        .th-active { color: var(--accent-indigo) !important; }
+        .col-popover {
+            position: fixed;
+            z-index: 1080;
+            width: 265px;
+            background-color: var(--bg-surface);
+            border: 1px solid var(--border-hairline);
+            border-radius: 10px;
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+            padding: 0.75rem;
+            color: var(--text-primary);
+            font-size: 0.8rem;
+            text-transform: none;
+            letter-spacing: normal;
+            font-weight: 400;
+        }
+        .popover-checklist {
+            max-height: 150px;
+            overflow-y: auto;
+            border: 1px solid var(--border-hairline);
+            border-radius: 6px;
+            padding: 0.35rem 0.5rem;
+            background-color: var(--bg-input);
+        }
+        .dual-slider-wrap { position: relative; height: 28px; margin-top: 0.35rem; }
+        .dual-slider-track {
+            position: absolute; top: 12px; left: 0; right: 0; height: 4px;
+            background: var(--border-hairline); border-radius: 999px;
+        }
+        .dual-slider-fill {
+            position: absolute; top: 12px; height: 4px;
+            background: var(--accent-indigo); border-radius: 999px;
+        }
+        .dual-slider-wrap input[type="range"] {
+            position: absolute; width: 100%; top: 5px; left: 0;
+            pointer-events: none; -webkit-appearance: none; appearance: none;
+            background: transparent; margin: 0;
+        }
+        .dual-slider-wrap input[type="range"]::-webkit-slider-thumb {
+            pointer-events: auto; -webkit-appearance: none;
+            width: 15px; height: 15px; border-radius: 50%;
+            background: var(--accent-indigo); border: 2px solid #fff;
+            cursor: grab; box-shadow: 0 1px 4px rgba(0,0,0,0.4);
+        }
+        .dual-slider-wrap input[type="range"]::-moz-range-thumb {
+            pointer-events: auto; width: 15px; height: 15px; border-radius: 50%;
+            background: var(--accent-indigo); border: 2px solid #fff; cursor: grab;
+        }
+    </style>
+</head>
+<body>
+<nav class="navbar navbar-expand-lg navbar-saas sticky-top mb-4 py-2">
+    <div class="container-fluid px-4">
+        <a class="navbar-brand d-flex align-items-center gap-2 fw-semibold fs-6" style="color:var(--text-primary);" href="{% url 'queue_view' %}">
+            <span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#6366f1;"></span>
+            Unified Work Hub
+        </a>
+        <div class="navbar-nav flex-row gap-1 ms-3">
+            <a class="nav-link nav-link-saas" href="{% url 'queue_view' %}">Queue</a>
+            <a class="nav-link nav-link-saas" href="{% url 'summary_view' %}">Performance &amp; Goals</a>
+            <a class="nav-link nav-link-saas" href="#">Support Requests</a>
+            <a class="nav-link nav-link-saas" href="#">Guide</a>
+        </div>
+        <div class="ms-auto d-flex align-items-center gap-2">
+            <button id="themeToggleBtn" type="button" class="btn btn-sm btn-saas-ghost d-flex align-items-center gap-1" style="font-size:0.75rem;">
+                <span id="themeIcon">☀️</span>
+                <span id="themeLabel">Light</span>
+            </button>
+            <span class="font-mono text-secondary" style="font-size:0.72rem;border:1px solid var(--border-hairline);padding:3px 8px;border-radius:6px;">SANDBOX ENV</span>
+        </div>
+    </div>
+</nav>
+
+<div class="container-fluid px-4 pb-5">
+    {% block content %}{% endblock %}
+</div>
+
+<script>
+    const toggleBtn = document.getElementById('themeToggleBtn');
+    const themeIcon = document.getElementById('themeIcon');
+    const themeLabel = document.getElementById('themeLabel');
+
+    function updateToggleUI(theme) {
+        if (theme === 'light') {
+            themeIcon.textContent = '🌙';
+            themeLabel.textContent = 'Dark';
+        } else {
+            themeIcon.textContent = '☀️';
+            themeLabel.textContent = 'Light';
+        }
+    }
+
+    updateToggleUI(document.documentElement.getAttribute('data-bs-theme'));
+
+    toggleBtn.addEventListener('click', () => {
+        const current = document.documentElement.getAttribute('data-bs-theme');
+        const next = current === 'dark' ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-bs-theme', next);
+        localStorage.setItem('workloados-theme', next);
+        updateToggleUI(next);
+    });
+</script>
+</body>
+</html>

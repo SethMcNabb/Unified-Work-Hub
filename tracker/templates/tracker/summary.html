@@ -1,0 +1,62 @@
+{% extends 'tracker/base.html' %}
+
+{% block content %}
+<div class="mb-4">
+    <h5 class="fw-semibold text-white mb-1">Performance &amp; Goals</h5>
+    <div class="text-secondary small">Live SQL aggregation across active analyst queues and discrepancy categories</div>
+</div>
+
+<div class="row g-4">
+    <div class="col-md-7">
+        <div class="saas-card overflow-hidden">
+            <div class="saas-card-header">Liability & Recovery by Assignee</div>
+            <table class="table table-saas">
+                <thead>
+                    <tr>
+                        <th>Assignee</th>
+                        <th class="text-center">Total</th>
+                        <th class="text-center">Open</th>
+                        <th class="text-end">Active Amount</th>
+                        <th class="text-end">Resolved</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in by_assignee %}
+                    <tr>
+                        <td class="fw-medium text-white">{{ row.assignee }}</td>
+                        <td class="text-center font-mono text-secondary">{{ row.total_records }}</td>
+                        <td class="text-center font-mono">{{ row.active_records }}</td>
+                        <td class="text-end font-mono text-white fw-semibold">${{ row.active_dollars|default:"0.00"|floatformat:2 }}</td>
+                        <td class="text-end font-mono" style="color:#34d399;">${{ row.resolved_dollars|default:"0.00"|floatformat:2 }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="col-md-5">
+        <div class="saas-card overflow-hidden">
+            <div class="saas-card-header">Breakdown by Discrepancy Type</div>
+            <table class="table table-saas">
+                <thead>
+                    <tr>
+                        <th>Category</th>
+                        <th class="text-center">Count</th>
+                        <th class="text-end">Active Amount</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in by_type %}
+                    <tr>
+                        <td class="fw-medium text-white">{{ row.workload_type }}</td>
+                        <td class="text-center font-mono text-secondary">{{ row.count }}</td>
+                        <td class="text-end font-mono fw-semibold text-white">${{ row.total_outstanding|default:"0.00"|floatformat:2 }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

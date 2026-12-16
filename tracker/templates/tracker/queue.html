@@ -1,0 +1,504 @@
+{% extends 'tracker/base.html' %}
+
+{% block content %}
+<!-- Minimal KPI Metric Strip (Updates Live with Column Filters) -->
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="saas-card p-3">
+            <div class="text-secondary small fw-medium mb-1">Active Outstanding Amount</div>
+            <div id="kpiOutstanding" class="fs-3 fw-semibold text-white font-mono">${{ kpis.total_outstanding|default:"0.00"|floatformat:2 }}</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="saas-card p-3">
+            <div class="text-secondary small fw-medium mb-1">Open Queue Items</div>
+            <div class="fs-3 fw-semibold text-white font-mono"><span id="kpiOpenCount">{{ kpis.open_count|default:"0" }}</span> <span class="fs-6 text-secondary fw-normal">records</span></div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="saas-card p-3">
+            <div class="text-secondary small fw-medium mb-1">Total Recovered / Resolved</div>
+            <div id="kpiResolved" class="fs-3 fw-semibold font-mono" style="color:#34d399;">${{ kpis.total_resolved|default:"0.00"|floatformat:2 }}</div>
+        </div>
+    </div>
+</div>
+
+<!-- Global Quick Search & Filter Reset Toolbar -->
+<div class="saas-card p-2 mb-3">
+    <div class="row g-2 align-items-center m-0">
+        <div class="col-md-6">
+            <input type="text" id="globalSearchInput" class="form-control form-control-sm" placeholder="Instant search across all columns (Bill ID, Account #, Provider, Notes...)">
+        </div>
+        <div class="col-md-6 d-flex justify-content-end align-items-center gap-2">
+            <span id="visibleRowBadge" class="font-mono text-secondary small">Showing {{ workloads|length }} records</span>
+            <button type="button" id="resetAllFiltersBtn" class="btn btn-sm btn-saas-ghost px-3 d-none">Clear Column Filters</button>
+        </div>
+    </div>
+</div>
+
+<!-- Interactive Sortable & Filterable Data Grid -->
+<div class="saas-card overflow-hidden">
+    <div class="table-responsive">
+        <table id="workloadTable" class="table table-hover table-saas">
+            <thead>
+                <tr>
+                    <th class="th-filterable" data-col="0" data-type="text">Bill ID <span class="col-icon">▾</span></th>
+                    <th class="th-filterable" data-col="1" data-type="text">Status <span class="col-icon">▾</span></th>
+                    <th class="th-filterable" data-col="2" data-type="text">Assignee <span class="col-icon">▾</span></th>
+                    <th class="th-filterable" data-col="3" data-type="date">Created <span class="col-icon">▾</span></th>
+                    <th class="th-filterable" data-col="4" data-type="text">Account # <span class="col-icon">▾</span></th>
+                    <th class="th-filterable" data-col="5" data-type="text">Utility Provider <span class="col-icon">▾</span></th>
+                    <th class="th-filterable" data-col="6" data-type="text">Management Co. <span class="col-icon">▾</span></th>
+                    <th class="th-filterable" data-col="7" data-type="text">Type / Cause <span class="col-icon">▾</span></th>
+                    <th class="th-filterable text-end" data-col="8" data-type="currency">Original <span class="col-icon">▾</span></th>
+                    <th class="th-filterable text-end" data-col="9" data-type="currency">Outstanding <span class="col-icon">▾</span></th>
+                    <th class="th-filterable" data-col="10" data-type="date">Last Action Date <span class="col-icon">▾</span></th>
+                    <th class="th-filterable" data-col="11" data-type="text">Last Action <span class="col-icon">▾</span></th>
+                    <th class="th-filterable" data-col="12" data-type="date">Follow-Up Date <span class="col-icon">▾</span></th>
+                    <th class="th-filterable" data-col="13" data-type="text">Next Action <span class="col-icon">▾</span></th>
+                    <th class="text-end"></th>
+                </tr>
+            </thead>
+            <tbody id="workloadTbody">
+                {% for exp in workloads %}
+                <tr data-status="{{ exp.status }}" data-original="{{ exp.original_amount }}" data-outstanding="{{ exp.outstanding_amount }}">
+                    <td class="font-mono fw-medium text-white" data-val="{{ exp.bill_id }}">{{ exp.bill_id }}</td>
+                    <td data-val="{{ exp.status }}">
+                        {% if exp.status == 'New' %}<span class="pill pill-new"><span class="pill-dot"></span>New</span>
+                        {% elif exp.status == 'In Progress' %}<span class="pill pill-progress"><span class="pill-dot"></span>In Progress</span>
+                        {% else %}<span class="pill pill-resolved"><span class="pill-dot"></span>Resolved</span>{% endif %}
+                    </td>
+                    <td data-val="{{ exp.assignee }}">{{ exp.assignee }}</td>
+                    <td class="font-mono text-secondary" data-val="{{ exp.creation_date|date:'Y-m-d' }}">{{ exp.creation_date|date:"Y-m-d" }}</td>
+                    <td class="font-mono text-secondary" data-val="{{ exp.utility_account_number }}">{{ exp.utility_account_number }}</td>
+                    <td class="fw-medium" data-val="{{ exp.utility_provider }}">{{ exp.utility_provider }}</td>
+                    <td class="text-secondary" data-val="{{ exp.management_company }}">{{ exp.management_company }}</td>
+                    <td class="text-secondary small" data-val="{{ exp.workload_type }} · {{ exp.cause }}">{{ exp.workload_type }} · {{ exp.cause }}</td>
+                    <td class="text-end font-mono text-secondary" data-val="{{ exp.original_amount }}">${{ exp.original_amount }}</td>
+                    <td class="text-end font-mono fw-semibold text-white" data-val="{{ exp.outstanding_amount }}">${{ exp.outstanding_amount }}</td>
+                    <td class="font-mono text-secondary" data-val="{% if exp.last_action_date %}{{ exp.last_action_date|date:'Y-m-d' }}{% endif %}">
+                        {% if exp.last_action_date %}{{ exp.last_action_date|date:"Y-m-d" }}{% else %}—{% endif %}
+                    </td>
+                    <td class="note-preview" data-val="{% if exp.latest_note %}{{ exp.latest_note.note_text }}{% else %}{{ exp.submission_note }}{% endif %}">
+                        {% if exp.latest_note %}{{ exp.latest_note.note_text }}{% else %}{{ exp.submission_note|truncatechars:38 }}{% endif %}
+                    </td>
+                    <td class="font-mono" data-val="{% if exp.next_follow_up_date %}{{ exp.next_follow_up_date|date:'Y-m-d' }}{% endif %}">
+                        {% if exp.next_follow_up_date %}
+                            <span class="{% if exp.is_overdue %}text-overdue{% else %}text-secondary{% endif %}">
+                                {{ exp.next_follow_up_date|date:"Y-m-d" }}
+                            </span>
+                        {% else %}
+                            <span class="text-secondary">—</span>
+                        {% endif %}
+                    </td>
+                    <td class="note-preview" data-val="{{ exp.latest_followup_note }}">
+                        {{ exp.latest_followup_note|default:"—"|truncatechars:38 }}
+                    </td>
+                    <td class="text-end">
+                        <a href="{% url 'workload_detail' exp.pk %}" class="btn btn-sm btn-saas-ghost py-1 px-2" style="font-size:0.78rem;">Open →</a>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr id="emptyDbRow"><td colspan="15" class="text-center py-5 text-secondary">No workload records found in database.</td></tr>
+                {% endfor %}
+                <tr id="noFilterMatchRow" class="d-none"><td colspan="15" class="text-center py-5 text-secondary">No rows match your active column filters.</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Floating Column Header Popover -->
+<div id="colPopover" class="col-popover d-none"></div>
+
+<script>
+(function() {
+    const table = document.getElementById('workloadTable');
+    const tbody = document.getElementById('workloadTbody');
+    const popover = document.getElementById('colPopover');
+    const globalSearch = document.getElementById('globalSearchInput');
+    const resetAllBtn = document.getElementById('resetAllFiltersBtn');
+    const visibleBadge = document.getElementById('visibleRowBadge');
+    const headers = Array.from(table.querySelectorAll('th.th-filterable'));
+
+    // Collect all data rows
+    const rows = Array.from(tbody.querySelectorAll('tr')).filter(r => !r.id);
+
+    // State per column index:
+    // text: { type: 'text', search: '', selected: Set }
+    // date: { type: 'date', start: '', end: '' }
+    // currency: { type: 'currency', min: number|null, max: number|null, boundMin: number, boundMax: number }
+    const colFilters = {};
+    let activePopoverCol = null;
+    let currentSort = { col: null, dir: 'asc' };
+
+    // Initialize bounds for currency columns
+    headers.forEach(th => {
+        const col = parseInt(th.dataset.col, 10);
+        const type = th.dataset.type;
+        if (type === 'currency') {
+            const vals = rows.map(r => parseFloat(r.children[col].dataset.val || '0'));
+            const minVal = vals.length ? Math.floor(Math.min(...vals)) : 0;
+            const maxVal = vals.length ? Math.ceil(Math.max(...vals)) : 1000;
+            colFilters[col] = { type: 'currency', min: null, max: null, boundMin: minVal, boundMax: Math.max(maxVal, minVal + 1) };
+        }
+    });
+
+    function sortColumn(col, dir) {
+        const th = headers.find(h => parseInt(h.dataset.col, 10) === col);
+        const type = th.dataset.type;
+        currentSort = { col, dir };
+
+        rows.sort((a, b) => {
+            const rawA = (a.children[col].dataset.val || '').trim();
+            const rawB = (b.children[col].dataset.val || '').trim();
+
+            if (type === 'currency') {
+                const numA = parseFloat(rawA) || 0;
+                const numB = parseFloat(rawB) || 0;
+                return dir === 'asc' ? numA - numB : numB - numA;
+            }
+            if (type === 'date') {
+                // Push blank dates to bottom on ascending sort
+                if (!rawA && !rawB) return 0;
+                if (!rawA) return 1;
+                if (!rawB) return -1;
+                return dir === 'asc' ? rawA.localeCompare(rawB) : rawB.localeCompare(rawA);
+            }
+            return dir === 'asc'
+                ? rawA.localeCompare(rawB, undefined, { numeric: true, sensitivity: 'base' })
+                : rawB.localeCompare(rawA, undefined, { numeric: true, sensitivity: 'base' });
+        });
+
+        const noMatchRow = document.getElementById('noFilterMatchRow');
+        rows.forEach(r => tbody.insertBefore(r, noMatchRow));
+        updateHeaderIndicators();
+    }
+
+    function isColFiltered(col) {
+        const f = colFilters[col];
+        if (!f) return false;
+        if (f.type === 'text') return Boolean(f.search) || (f.selected && f.selected.size > 0);
+        if (f.type === 'date') return Boolean(f.start) || Boolean(f.end);
+        if (f.type === 'currency') return f.min !== null || f.max !== null;
+        return false;
+    }
+
+    function applyAllFilters() {
+        const q = globalSearch.value.trim().toLowerCase();
+        let visibleCount = 0;
+        let activeOutstanding = 0;
+        let openCount = 0;
+        let totalResolved = 0;
+
+        rows.forEach(row => {
+            let show = true;
+
+            // 1. Global quick search
+            if (q) {
+                const rowText = Array.from(row.children).slice(0, 14).map(td => (td.dataset.val || td.textContent).toLowerCase()).join(' ');
+                if (!rowText.includes(q)) show = false;
+            }
+
+            // 2. Per-column filters
+            if (show) {
+                for (const [colStr, f] of Object.entries(colFilters)) {
+                    const col = parseInt(colStr, 10);
+                    const cellVal = (row.children[col].dataset.val || '').trim();
+
+                    if (f.type === 'text') {
+                        if (f.search && !cellVal.toLowerCase().includes(f.search.toLowerCase())) {
+                            show = false; break;
+                        }
+                        if (f.selected && f.selected.size > 0 && !f.selected.has(cellVal || '(Blank)')) {
+                            show = false; break;
+                        }
+                    } else if (f.type === 'date') {
+                        if (f.start && (!cellVal || cellVal < f.start)) { show = false; break; }
+                        if (f.end && (!cellVal || cellVal > f.end)) { show = false; break; }
+                    } else if (f.type === 'currency') {
+                        const num = parseFloat(cellVal) || 0;
+                        if (f.min !== null && num < f.min) { show = false; break; }
+                        if (f.max !== null && num > f.max) { show = false; break; }
+                    }
+                }
+            }
+
+            row.classList.toggle('d-none', !show);
+
+            if (show) {
+                visibleCount++;
+                const status = row.dataset.status;
+                const orig = parseFloat(row.dataset.original) || 0;
+                const out = parseFloat(row.dataset.outstanding) || 0;
+                if (status !== 'Resolved') {
+                    activeOutstanding += out;
+                    openCount++;
+                } else {
+                    totalResolved += orig;
+                }
+            }
+        });
+
+        // Update KPI strip & empty message
+        document.getElementById('kpiOutstanding').textContent = '$' + activeOutstanding.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        document.getElementById('kpiOpenCount').textContent = openCount;
+        document.getElementById('kpiResolved').textContent = '$' + totalResolved.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        visibleBadge.textContent = `Showing ${visibleCount} of ${rows.length} records`;
+
+        const noMatchRow = document.getElementById('noFilterMatchRow');
+        if (noMatchRow && rows.length > 0) {
+            noMatchRow.classList.toggle('d-none', visibleCount > 0);
+        }
+
+        updateHeaderIndicators();
+    }
+
+    function updateHeaderIndicators() {
+        let anyFilter = Boolean(globalSearch.value.trim());
+        headers.forEach(th => {
+            const col = parseInt(th.dataset.col, 10);
+            const filtered = isColFiltered(col);
+            if (filtered) anyFilter = true;
+            th.classList.toggle('th-active', filtered);
+
+            const iconSpan = th.querySelector('.col-icon');
+            if (currentSort.col === col) {
+                iconSpan.textContent = currentSort.dir === 'asc' ? ' ↑' : ' ↓';
+            } else if (filtered) {
+                iconSpan.textContent = ' ⧩';
+            } else {
+                iconSpan.textContent = ' ▾';
+            }
+        });
+        resetAllBtn.classList.toggle('d-none', !anyFilter);
+    }
+
+    function openPopover(th) {
+        const col = parseInt(th.dataset.col, 10);
+        const type = th.dataset.type;
+
+        if (activePopoverCol === col && !popover.classList.contains('d-none')) {
+            popover.classList.add('d-none');
+            activePopoverCol = null;
+            return;
+        }
+        activePopoverCol = col;
+
+        let filterUI = '';
+
+        if (type === 'date') {
+            const state = colFilters[col] || { type: 'date', start: '', end: '' };
+            filterUI = `
+                <div class="mb-2">
+                    <label class="form-label text-secondary small mb-1">Start Date (Optional)</label>
+                    <input type="date" id="popDateStart" value="${state.start}" class="form-control form-control-sm font-mono">
+                </div>
+                <div class="mb-2">
+                    <label class="form-label text-secondary small mb-1">End Date (Optional)</label>
+                    <input type="date" id="popDateEnd" value="${state.end}" class="form-control form-control-sm font-mono">
+                </div>
+                <div class="d-flex justify-content-between pt-1">
+                    <button type="button" id="popClearBtn" class="btn btn-sm btn-saas-ghost py-1 px-2">Clear</button>
+                    <button type="button" id="popApplyDateBtn" class="btn btn-sm btn-saas-primary py-1 px-3">Apply Range</button>
+                </div>
+            `;
+        } else if (type === 'currency') {
+            const state = colFilters[col];
+            const curMin = state.min !== null ? state.min : state.boundMin;
+            const curMax = state.max !== null ? state.max : state.boundMax;
+            filterUI = `
+                <div class="row g-2 mb-1">
+                    <div class="col-6">
+                        <label class="form-label text-secondary small mb-1">Min ($)</label>
+                        <input type="number" id="popNumMin" step="1" min="${state.boundMin}" max="${state.boundMax}" value="${state.min !== null ? state.min : ''}" placeholder="${state.boundMin}" class="form-control form-control-sm font-mono">
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label text-secondary small mb-1">Max ($)</label>
+                        <input type="number" id="popNumMax" step="1" min="${state.boundMin}" max="${state.boundMax}" value="${state.max !== null ? state.max : ''}" placeholder="${state.boundMax}" class="form-control form-control-sm font-mono">
+                    </div>
+                </div>
+                <div class="dual-slider-wrap mb-2">
+                    <div class="dual-slider-track"></div>
+                    <div id="sliderFill" class="dual-slider-fill"></div>
+                    <input type="range" id="rangeMin" min="${state.boundMin}" max="${state.boundMax}" step="1" value="${curMin}">
+                    <input type="range" id="rangeMax" min="${state.boundMin}" max="${state.boundMax}" step="1" value="${curMax}">
+                </div>
+                <div class="d-flex justify-content-between pt-1">
+                    <button type="button" id="popClearBtn" class="btn btn-sm btn-saas-ghost py-1 px-2">Reset</button>
+                    <button type="button" id="popDoneBtn" class="btn btn-sm btn-saas-primary py-1 px-3">Done</button>
+                </div>
+            `;
+        } else {
+            // Text / Categorical column
+            const state = colFilters[col] || { type: 'text', search: '', selected: new Set() };
+            const uniqueVals = Array.from(new Set(rows.map(r => (r.children[col].dataset.val || '').trim() || '(Blank)'))).sort();
+            const checkboxesHTML = uniqueVals.map((val, idx) => {
+                const checked = state.selected && state.selected.has(val) ? 'checked' : '';
+                const safeLabel = val.length > 32 ? val.slice(0, 32) + '…' : val;
+                return `
+                    <div class="form-check mb-1">
+                        <input class="form-check-input pop-chk" type="checkbox" value="${val.replace(/"/g, '&quot;')}" id="chk_${col}_${idx}" ${checked}>
+                        <label class="form-check-label small text-truncate d-block" for="chk_${col}_${idx}" title="${val.replace(/"/g, '&quot;')}">${safeLabel}</label>
+                    </div>
+                `;
+            }).join('');
+
+            filterUI = `
+                <div class="mb-2">
+                    <input type="text" id="popTextSearch" value="${state.search || ''}" class="form-control form-control-sm" placeholder="Filter values...">
+                </div>
+                <div class="popover-checklist mb-2">${checkboxesHTML}</div>
+                <div class="d-flex justify-content-between pt-1">
+                    <button type="button" id="popClearBtn" class="btn btn-sm btn-saas-ghost py-1 px-2">Clear</button>
+                    <button type="button" id="popDoneBtn" class="btn btn-sm btn-saas-primary py-1 px-3">Done</button>
+                </div>
+            `;
+        }
+
+        popover.innerHTML = `
+            <div class="d-grid gap-1 pb-2 mb-2 border-bottom" style="border-color:var(--border-hairline) !important;">
+                <button type="button" id="popSortAsc" class="btn btn-sm btn-saas-ghost text-start py-1">↑ Sort Ascending</button>
+                <button type="button" id="popSortDesc" class="btn btn-sm btn-saas-ghost text-start py-1">↓ Sort Descending</button>
+            </div>
+            ${filterUI}
+        `;
+
+        // Position popover under clicked header without overflowing right viewport edge
+        popover.classList.remove('d-none');
+        const rect = th.getBoundingClientRect();
+        const leftPos = Math.min(rect.left, window.innerWidth - 280);
+        popover.style.top = (rect.bottom + 4) + 'px';
+        popover.style.left = Math.max(12, leftPos) + 'px';
+
+        // Wire Sort Buttons
+        document.getElementById('popSortAsc').onclick = () => { sortColumn(col, 'asc'); popover.classList.add('d-none'); };
+        document.getElementById('popSortDesc').onclick = () => { sortColumn(col, 'desc'); popover.classList.add('d-none'); };
+
+        // Wire Type-Specific Controls
+        if (type === 'date') {
+            document.getElementById('popApplyDateBtn').onclick = () => {
+                const start = document.getElementById('popDateStart').value;
+                const end = document.getElementById('popDateEnd').value;
+                if (!start && !end) delete colFilters[col];
+                else colFilters[col] = { type: 'date', start, end };
+                applyAllFilters();
+                popover.classList.add('d-none');
+            };
+            document.getElementById('popClearBtn').onclick = () => {
+                delete colFilters[col];
+                applyAllFilters();
+                popover.classList.add('d-none');
+            };
+        } else if (type === 'currency') {
+            const state = colFilters[col];
+            const numMin = document.getElementById('popNumMin');
+            const numMax = document.getElementById('popNumMax');
+            const rangeMin = document.getElementById('rangeMin');
+            const rangeMax = document.getElementById('rangeMax');
+            const sliderFill = document.getElementById('sliderFill');
+
+            function syncSliderVisual() {
+                const minV = parseFloat(rangeMin.value);
+                const maxV = parseFloat(rangeMax.value);
+                const span = state.boundMax - state.boundMin;
+                const leftPct = ((minV - state.boundMin) / span) * 100;
+                const rightPct = ((maxV - state.boundMin) / span) * 100;
+                sliderFill.style.left = leftPct + '%';
+                sliderFill.style.width = Math.max(0, rightPct - leftPct) + '%';
+            }
+            syncSliderVisual();
+
+            rangeMin.oninput = () => {
+                if (parseFloat(rangeMin.value) > parseFloat(rangeMax.value)) rangeMin.value = rangeMax.value;
+                numMin.value = rangeMin.value;
+                state.min = parseFloat(rangeMin.value) > state.boundMin ? parseFloat(rangeMin.value) : null;
+                syncSliderVisual();
+                applyAllFilters();
+            };
+            rangeMax.oninput = () => {
+                if (parseFloat(rangeMax.value) < parseFloat(rangeMin.value)) rangeMax.value = rangeMin.value;
+                numMax.value = rangeMax.value;
+                state.max = parseFloat(rangeMax.value) < state.boundMax ? parseFloat(rangeMax.value) : null;
+                syncSliderVisual();
+                applyAllFilters();
+            };
+            numMin.oninput = () => {
+                const v = numMin.value === '' ? null : parseFloat(numMin.value);
+                state.min = v;
+                rangeMin.value = v !== null ? Math.max(state.boundMin, Math.min(v, parseFloat(rangeMax.value))) : state.boundMin;
+                syncSliderVisual();
+                applyAllFilters();
+            };
+            numMax.oninput = () => {
+                const v = numMax.value === '' ? null : parseFloat(numMax.value);
+                state.max = v;
+                rangeMax.value = v !== null ? Math.min(state.boundMax, Math.max(v, parseFloat(rangeMin.value))) : state.boundMax;
+                syncSliderVisual();
+                applyAllFilters();
+            };
+            document.getElementById('popClearBtn').onclick = () => {
+                state.min = null;
+                state.max = null;
+                applyAllFilters();
+                popover.classList.add('d-none');
+            };
+            document.getElementById('popDoneBtn').onclick = () => popover.classList.add('d-none');
+        } else {
+            const searchInput = document.getElementById('popTextSearch');
+            const checkboxes = Array.from(popover.querySelectorAll('.pop-chk'));
+
+            function updateTextState() {
+                const searchVal = searchInput.value.trim();
+                const checkedSet = new Set(checkboxes.filter(c => c.checked).map(c => c.value));
+                if (!searchVal && checkedSet.size === 0) delete colFilters[col];
+                else colFilters[col] = { type: 'text', search: searchVal, selected: checkedSet };
+                applyAllFilters();
+            }
+
+            searchInput.oninput = updateTextState;
+            checkboxes.forEach(chk => chk.onchange = updateTextState);
+            document.getElementById('popClearBtn').onclick = () => {
+                delete colFilters[col];
+                applyAllFilters();
+                popover.classList.add('d-none');
+            };
+            document.getElementById('popDoneBtn').onclick = () => popover.classList.add('d-none');
+        }
+    }
+
+    // Header click listeners
+    headers.forEach(th => {
+        th.addEventListener('click', (e) => {
+            e.stopPropagation();
+            openPopover(th);
+        });
+    });
+
+    // Prevent clicks inside popover from closing it
+    popover.addEventListener('click', (e) => e.stopPropagation());
+
+    // Close popover when clicking outside
+    document.addEventListener('click', () => {
+        if (!popover.classList.contains('d-none')) {
+            popover.classList.add('d-none');
+            activePopoverCol = null;
+        }
+    });
+
+    // Global quick search & reset button
+    globalSearch.addEventListener('input', applyAllFilters);
+    resetAllBtn.addEventListener('click', () => {
+        globalSearch.value = '';
+        for (const key of Object.keys(colFilters)) {
+            if (colFilters[key].type === 'currency') {
+                colFilters[key].min = null;
+                colFilters[key].max = null;
+            } else {
+                delete colFilters[key];
+            }
+        }
+        applyAllFilters();
+    });
+})();
+</script>
+{% endblock %}

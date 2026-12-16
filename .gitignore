@@ -1,0 +1,30 @@
+# Python & Virtual Environment
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+
+# Django & Local Database
+db.sqlite3
+db.sqlite3-journal
+/media/
+/staticfiles/
+*.log
+
+# Environment Variables & Secrets
+.env
+.env.*git add .gitignore manage.py seed_data.py config/ tracker/
+git status --short
+git diff --cached --name-only
+!.env.example
+
+# macOS & VS Code Local Files
+.DS_Store
+.vscode/
+
+# Local assignment documents and Microsoft Office temporary files
+*.docx
+~$*.docx
